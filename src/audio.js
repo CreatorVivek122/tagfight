@@ -430,7 +430,8 @@ window.CY = window.CY || {};
     arjun:     { win: 'My arrow never misses its dharma.', lose: 'The bow rests... only for now.', pitch: 1.0, rate: 0.95 },
     bheem:     { win: "Vayu's wrath cannot be stopped!", lose: 'Even mountains tremble once.', pitch: 0.62, rate: 0.88 },
     duryodhan: { win: 'Kneel before the crown of Hastinapur!', lose: 'This throne is not yours to claim!', pitch: 0.70, rate: 0.90 },
-    nakul:     { win: 'Too slow to even see my twin blades.', lose: 'A rare scratch... remember it.', pitch: 1.05, rate: 1.02 },
+    // Temporarily disabled until Nakul's 3D rigged GLB is ready:
+    // nakul:     { win: 'Too slow to even see my twin blades.', lose: 'A rare scratch... remember it.', pitch: 1.05, rate: 1.02 },
     sahadev:   { win: 'I saw your defeat before the first strike.', lose: 'Even fate hides a twist.', pitch: 0.96, rate: 0.94 },
     bali:      { win: 'Half your strength was already mine!', lose: 'You struck harder than the storm.', pitch: 0.66, rate: 0.92 },
     karna:     { win: 'Sun-born honor never bows!', lose: 'Fate took my armor, never my pride.', pitch: 0.84, rate: 0.92 },

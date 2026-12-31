@@ -436,6 +436,7 @@ window.CY = window.CY || {};
       ranged: { name: 'Crimson Shard', type: 'orb', speed: 630, damage: 82, radius: 20, color: '#ff4c5c', sfx: 'bladeHeavy', cooldown: 3.1 },
       astra: { name: 'Kurukshetra Pralaya', type: 'pillar', damage: 245, color: '#ff3b4f', core: '#ffd9c2', windup: 0.42, duration: 0.50, desc: 'Erupts an obsidian-crimson pillar of wrath directly beneath the foe.' }
     },
+    /* Temporarily disabled until Nakul's 3D rigged GLB is generated (uncomment to restore):
     {
       id: 'nakul',
       name: 'NAKUL',
@@ -463,6 +464,7 @@ window.CY = window.CY || {};
       ranged: { name: 'Ashwini Dagger', type: 'dagger', speed: 800, damage: 64, radius: 13, color: '#58eaff', sfx: 'blade', cooldown: 2.3 },
       astra: { name: 'Ashwini Tempest', type: 'dashBarrage', damage: 220, color: '#48e5ff', core: '#e9fff7', windup: 0.34, duration: 0.56, desc: 'Blinding three-pass phantom blade dash slicing through the opponent.' }
     },
+    */
     {
       id: 'sahadev',
       name: 'SAHADEV',
