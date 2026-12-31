@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0a12">
+  <title>Chhāyā Yuddh 3D — Shadow Duel of Mythic Legends</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230d0a12' stroke='%23e0b35e' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2338d8ff' stroke-width='3'/%3E%3Cpath d='M32 10 L38 32 L32 54 L26 32 Z' fill='%23ffe09a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-root" data-screen="title">
+    <div id="game-mount" class="game-mount" aria-label="Chhāyā Yuddh 3D fighting arena"></div>
+    <div id="callout-layer" class="callout-layer" aria-hidden="true"></div>
+
+    <!-- Live region for key announcements (screen readers) -->
+    <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- TOP IN-FIGHT HUD (shown during fight / training) -->
+    <header id="hud" class="hud" hidden>
+      <div class="hud-top-stack">
+        <div class="hud-top">
+        <!-- Player 1 Meter Cluster -->
+        <section class="fighter-hud p1" aria-label="Player 1 status">
+          <div class="fighter-hud-row">
+            <img id="p1-portrait" class="hud-portrait" src="assets/portraits/arjun.png" alt="">
+            <div class="fighter-hud-bars">
+              <div class="fighter-meta">
+                <span id="p1-name" class="fighter-name">ARJUN</span>
+                <span id="p1-epithet" class="fighter-epithet">Gandivadhari</span>
+                <div id="p1-rounds" class="round-gems" aria-label="Player 1 rounds won"></div>
+              </div>
+              <div class="bar-frame hp-frame">
+                <div id="p1-hp-trail" class="bar-fill trail"></div>
+                <div id="p1-hp" class="bar-fill hp"></div>
+                <span id="p1-hp-text" class="bar-num">960</span>
+              </div>
+              <div class="secondary-row">
+                <div class="bar-frame shadow-frame" aria-label="Player 1 Chhāyā energy">
+                  <div id="p1-shadow" class="bar-fill shadow"></div>
+                  <span id="p1-shadow-label" class="shadow-label">CHHĀYĀ</span>
+                </div>
+                <div id="p1-ranged-pip" class="ranged-pip" title="Ranged Astra readiness">
+                  <span class="pip-ring"></span>
+                  <span id="p1-ranged-key" class="pip-key">U</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Center Round / Clock -->
+        <div class="hud-center">
+          <div class="timer-plate">
+            <span id="round-label" class="round-label">ROUND 1</span>
+            <span id="round-timer" class="round-timer">99</span>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-mute-hud" type="button" class="icon-btn" aria-label="Mute audio" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="icon-svg"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zm2.5 0a7 7 0 0 1-3.9 6.27l-.9-1.78A5 5 0 0 0 17 12a5 5 0 0 0-2.8-4.49l.9-1.78A7 7 0 0 1 19 12z"/></svg>
+            </button>
+            <button id="btn-pause-hud" type="button" class="icon-btn" aria-label="Pause match">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="icon-svg"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Player 2 Meter Cluster -->
+        <section class="fighter-hud p2" aria-label="Player 2 status">
+          <div class="fighter-hud-row">
+            <div class="fighter-hud-bars">
+              <div class="fighter-meta">
+                <span id="p2-name" class="fighter-name">KARNA</span>
+                <span id="p2-epithet" class="fighter-epithet">Surya Putra</span>
+                <div id="p2-rounds" class="round-gems" aria-label="Player 2 rounds won"></div>
+              </div>
+              <div class="bar-frame hp-frame">
+                <div id="p2-hp-trail" class="bar-fill trail"></div>
+                <div id="p2-hp" class="bar-fill hp"></div>
+                <span id="p2-hp-text" class="bar-num">1020</span>
+              </div>
+              <div class="secondary-row">
+                <div id="p2-ranged-pip" class="ranged-pip" title="Ranged Astra readiness">
+                  <span class="pip-ring"></span>
+                  <span id="p2-ranged-key" class="pip-key">U</span>
+                </div>
+                <div class="bar-frame shadow-frame" aria-label="Player 2 Chhāyā energy">
+                  <div id="p2-shadow" class="bar-fill shadow"></div>
+                  <span id="p2-shadow-label" class="shadow-label">CHHĀYĀ</span>
+                </div>
+              </div>
+            </div>
+            <img id="p2-portrait" class="hud-portrait" src="assets/portraits/karna.png" alt="">
+          </div>
+        </section>
+      </div>
+
+      <!-- Training Dojo Overlay Bar -->
+      <div id="training-bar" class="training-bar" hidden>
+        <span id="training-info">DOJO — Advantage: -- · Damage: 0 · Last: --</span>
+        <div class="training-btns">
+          <button id="btn-toggle-boxes" type="button" class="mini-btn" aria-pressed="false">Hitboxes</button>
+          <button id="btn-fill-shadow" type="button" class="mini-btn">Fill Chhāyā</button>
+          <button id="btn-reset-pos" type="button" class="mini-btn">Reset Positions</button>
+        </div>
+      </div>
+      </div>
+
+      <!-- Combo Callouts -->
+      <div id="p1-combo" class="combo-badge p1" hidden>
+        <span class="combo-num">0</span>
+        <span class="combo-lbl">HITS</span>
+      </div>
+      <div id="p2-combo" class="combo-badge p2" hidden>
+        <span class="combo-num">0</span>
+        <span class="combo-lbl">HITS</span>
+      </div>
+
+      <!-- Compact Control Ribbon (Desktop) -->
+      <footer id="key-ribbon" class="key-ribbon" aria-label="Quick controls">
+        <span id="key-ribbon-text">A/D Move · W Jump · S Crouch · J Light · K Heavy · L Kick/Throw · U Astra · I/Space Chhāyā · Shift Parry</span>
+      </footer>
+    </header>
+
+    <!-- Center Round Announcement Banner -->
+    <div id="banner" class="center-banner" hidden>
+      <div id="banner-sub" class="banner-sub">KURUKSHETRA</div>
+      <div id="banner-main" class="banner-main">FIGHT!</div>
+      <div id="banner-quote" class="banner-quote" hidden></div>
+    </div>
+
+    <!-- TITLE SCREEN -->
+    <main id="screen-title" class="overlay-screen title-screen">
+      <div class="title-vignette"></div>
+      <div class="title-content">
+        <div class="title-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="chakra-svg">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>
+            <circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" stroke-width="2.5"/>
+            <path d="M60 4 L66 24 L60 18 L54 24 Z M60 116 L66 96 L60 102 L54 96 Z M4 60 L24 54 L18 60 L24 66 Z M116 60 L96 54 L102 60 L96 66 Z" fill="currentColor"/>
+            <path d="M20 20 L38 30 L30 30 L30 38 Z M100 20 L82 30 L90 30 L90 38 Z M20 100 L38 90 L30 90 L30 82 Z M100 100 L82 90 L90 90 L90 82 Z" fill="currentColor"/>
+            <polygon points="60,36 78,60 60,84 42,60" fill="currentColor" opacity="0.25"/>
+            <circle cx="60" cy="60" r="8" fill="currentColor"/>
+          </svg>
+        </div>
+        <p class="title-sanskrit" lang="hi">छाया युद्ध</p>
+        <h1 class="title-wordmark">CHHĀYĀ YUDDH</h1>
+        <p class="title-tagline">Shadow Duel of Mythic Legends — 8 Warriors · 4 Sacred Arenas</p>
+
+        <nav class="title-menu" aria-label="Game modes">
+          <button id="btn-mode-duel" type="button" class="menu-btn primary">Play Duel</button>
+          <button id="btn-mode-arcade" type="button" class="menu-btn">Arcade Tournament</button>
+          <button id="btn-mode-versus" type="button" class="menu-btn">2P Local Versus</button>
+          <button id="btn-mode-training" type="button" class="menu-btn">Training Dojo</button>
+        </nav>
+
+        <div class="title-secondary">
+          <button id="btn-open-controls" type="button" class="ghost-btn">Controls &amp; Move List</button>
+          <button id="btn-open-settings" type="button" class="ghost-btn">Settings</button>
+        </div>
+        <p id="arcade-record" class="record-note" aria-live="polite"></p>
+      </div>
+    </main>
+
+    <!-- CHARACTER & ARENA SELECT SCREEN -->
+    <section id="screen-select" class="overlay-screen select-screen" hidden aria-labelledby="select-heading">
+      <div class="select-shell">
+        <div class="select-header">
+          <button id="btn-select-back" type="button" class="ghost-btn">← Back</button>
+          <div class="select-title-block">
+            <h1 id="select-heading" class="select-heading">Choose Your Warrior</h1>
+            <p id="select-subtitle" class="select-subtitle">Select a hero and sacred battlefield</p>
+          </div>
+          <div class="difficulty-wrap">
+            <label for="select-difficulty" class="mini-label">AI</label>
+            <select id="select-difficulty" class="mini-select">
+              <option value="novice">Novice</option>
+              <option value="warrior" selected>Warrior</option>
+              <option value="master">Master</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="select-stage">
+          <!-- Left Preview (P1) -->
+          <div class="preview-card p1-card">
+            <div class="preview-role" id="p1-role-label">YOUR WARRIOR</div>
+            <canvas id="preview-p1" width="320" height="300" aria-label="Player 1 fighter preview"></canvas>
+            <div class="preview-info">
+              <div class="preview-name-row">
+                <h2 id="sel-p1-name">Arjun</h2>
+                <span id="sel-p1-faction" class="faction-tag">DHANUR</span>
+              </div>
+              <p id="sel-p1-weapon" class="preview-weapon">Gandiva Bow-Blade</p>
+              <p id="sel-p1-astra" class="preview-astra">Chhāyā Astra: Pashupata Beam</p>
+              <p id="sel-p1-trait" class="preview-trait">Precision arrows &amp; high crit piercing.</p>
+              <div id="sel-p1-stats" class="stat-bars"></div>
+            </div>
+          </div>
+
+          <!-- Center Roster Grid + Arena Pills -->
+          <div class="roster-column">
+            <div id="roster-grid" class="roster-grid" role="group" aria-label="Warriors roster"></div>
+            <div class="pick-toggle" id="pick-toggle-wrap">
+              <button id="btn-pick-p1" type="button" class="toggle-chip active" aria-pressed="true">Pick P1</button>
+              <button id="btn-pick-p2" type="button" class="toggle-chip" aria-pressed="false">Pick Rival</button>
+              <button id="btn-pick-random" type="button" class="toggle-chip">Random</button>
+            </div>
+            <div class="arena-section">
+              <span class="mini-label">ARENA</span>
+              <div id="arena-strip" class="arena-strip" role="group" aria-label="Battle arena"></div>
+            </div>
+            <button id="btn-start-match" type="button" class="menu-btn primary fight-cta">Begin Duel</button>
+          </div>
+
+          <!-- Right Preview (P2) -->
+          <div class="preview-card p2-card">
+            <div class="preview-role" id="p2-role-label">RIVAL (AI)</div>
+            <canvas id="preview-p2" width="320" height="300" aria-label="Player 2 fighter preview"></canvas>
+            <div class="preview-info">
+              <div class="preview-name-row">
+                <h2 id="sel-p2-name">Karna</h2>
+                <span id="sel-p2-faction" class="faction-tag">DHANUR</span>
+              </div>
+              <p id="sel-p2-weapon" class="preview-weapon">Vasavi Shakti Spear</p>
+              <p id="sel-p2-astra" class="preview-astra">Chhāyā Astra: Surya Stambha</p>
+              <p id="sel-p2-trait" class="preview-trait">Solar halo boosts parry energy &amp; pillar strike.</p>
+              <div id="sel-p2-stats" class="stat-bars"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT OVERLAY (Open cinematic center stage so winner's Victory Dance & rival defeat stay clearly visible!) -->
+    <section id="screen-result" class="overlay-screen result-screen" hidden aria-labelledby="result-title">
+      <div class="result-top">
+        <p id="result-kicker" class="result-kicker">VICTORY</p>
+        <h1 id="result-title" class="result-title">ARJUN TRIUMPHS</h1>
+        <p id="result-quote" class="result-quote">&ldquo;My arrow never misses its dharma.&rdquo;</p>
+      </div>
+      <div class="result-bottom">
+        <p id="result-subtitle" class="result-subtitle">Mastery of shadow and light</p>
+        <div id="result-stats" class="result-stats"></div>
+        <div class="result-actions">
+          <button id="btn-result-primary" type="button" class="menu-btn primary">Rematch</button>
+          <button id="btn-result-dance" type="button" class="menu-btn">Dance (V)</button>
+          <button id="btn-result-select" type="button" class="menu-btn">Change Warrior</button>
+          <button id="btn-result-title" type="button" class="ghost-btn">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ON-SCREEN TOUCH CONTROLS (shown on coarse pointers during active duel) -->
+    <div id="touch-controls" class="touch-controls" hidden aria-label="Touch game controls">
+      <div class="touch-dpad">
+        <button type="button" class="t-btn t-left" data-act="left" aria-label="Move left">◀</button>
+        <button type="button" class="t-btn t-up" data-act="up" aria-label="Jump">▲</button>
+        <button type="button" class="t-btn t-down" data-act="down" aria-label="Crouch">▼</button>
+        <button type="button" class="t-btn t-right" data-act="right" aria-label="Move right">▶</button>
+      </div>
+      <div class="touch-acts">
+        <button type="button" class="t-btn t-guard" data-act="guard" aria-label="Parry or Guard">🛡</button>
+        <button type="button" class="t-btn t-ranged" data-act="ranged" aria-label="Ranged Astra">✦</button>
+        <button type="button" class="t-btn t-light" data-act="light" aria-label="Light attack">J</button>
+        <button type="button" class="t-btn t-kick" data-act="kick" aria-label="Kick or throw">L</button>
+        <button type="button" class="t-btn t-heavy" data-act="heavy" aria-label="Heavy attack">K</button>
+        <button type="button" class="t-btn t-shadow" data-act="shadow" aria-label="Chhāyā Astra">ॐ</button>
+      </div>
+    </div>
+
+    <!-- PAUSE DIALOG -->
+    <dialog id="dialog-pause" class="modal-dialog" aria-labelledby="pause-title">
+      <div class="dialog-body">
+        <h2 id="pause-title">Match Paused</h2>
+        <div class="dialog-menu">
+          <button id="btn-pause-resume" type="button" class="menu-btn primary">Resume</button>
+          <button id="btn-pause-restart" type="button" class="menu-btn">Restart Duel</button>
+          <button id="btn-pause-controls" type="button" class="menu-btn">Controls &amp; Move List</button>
+          <button id="btn-pause-settings" type="button" class="menu-btn">Settings</button>
+          <button id="btn-pause-select" type="button" class="ghost-btn">Change Warrior</button>
+          <button id="btn-pause-title" type="button" class="ghost-btn">Exit to Menu</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- SETTINGS DIALOG -->
+    <dialog id="dialog-settings" class="modal-dialog" closedby="any" aria-labelledby="settings-title">
+      <div class="dialog-body">
+        <div class="dialog-head">
+          <h2 id="settings-title">Settings</h2>
+          <button id="btn-close-settings" type="button" class="icon-btn" aria-label="Close settings">✕</button>
+        </div>
+        <div class="settings-grid">
+          <label class="setting-row" for="opt-master">
+            <span>Master Volume</span>
+            <input id="opt-master" type="range" min="0" max="1" step="0.05" value="0.8">
+          </label>
+          <label class="setting-row" for="opt-music">
+            <span>Music &amp; Percussion</span>
+            <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.6">
+          </label>
+          <label class="setting-row" for="opt-sfx">
+            <span>Combat SFX</span>
+            <input id="opt-sfx" type="range" min="0" max="1" step="0.05" value="0.9">
+          </label>
+          <label class="setting-row" for="opt-shake">
+            <span>Screen Shake Strength</span>
+            <input id="opt-shake" type="range" min="0" max="1" step="0.1" value="0.8">
+          </label>
+          <label class="setting-check" for="opt-reduce-flash">
+            <input id="opt-reduce-flash" type="checkbox">
+            <span>Reduce Bright Flashes</span>
+          </label>
+          <label class="setting-check" for="opt-reduce-motion">
+            <input id="opt-reduce-motion" type="checkbox">
+            <span>Reduce Camera Zoom &amp; Particles</span>
+          </label>
+          <label class="setting-check" for="opt-touch-force">
+            <input id="opt-touch-force" type="checkbox">
+            <span>Show On-Screen Touch Pad</span>
+          </label>
+        </div>
+        <div class="dialog-footer">
+          <button id="btn-settings-done" type="button" class="menu-btn primary">Done</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- CONTROLS & MOVE LIST DIALOG -->
+    <dialog id="dialog-controls" class="modal-dialog wide" closedby="any" aria-labelledby="controls-title">
+      <div class="dialog-body">
+        <div class="dialog-head">
+          <h2 id="controls-title">Controls &amp; Combat Guide</h2>
+          <button id="btn-close-controls" type="button" class="icon-btn" aria-label="Close controls">✕</button>
+        </div>
+        <div class="controls-columns">
+          <div>
+            <h3>Single Player / 2P Player 2</h3>
+            <ul class="key-list">
+              <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> <span>Move (hold Back to Guard)</span></li>
+              <li><kbd>Double-Tap</kbd> / <kbd>E</kbd> <kbd>C</kbd> <span>Instant Dash / Evasive Roll</span></li>
+              <li><kbd>W</kbd> / <kbd>↑</kbd> · <kbd>S</kbd> / <kbd>↓</kbd> <span>Jump / Crouch (Low Block)</span></li>
+              <li><kbd>J</kbd> <span>Light Attack (3-hit combo · →+J Advancing · ↓+J Low Poke)</span></li>
+              <li><kbd>K</kbd> <span>Heavy Signature Strike</span></li>
+              <li><kbd>→ + K</kbd> <span>Advancing Lunge / Armor Break</span></li>
+              <li><kbd>↓ + K</kbd> <span>Low Sweep (beats standing block)</span></li>
+              <li><kbd>← + K</kbd> <span>Launcher (air juggle!)</span></li>
+              <li><kbd>L</kbd> <span>Kick / Close-range Throw</span></li>
+              <li><kbd>U</kbd> <span>Ranged Astra Projectile</span></li>
+              <li><kbd>I</kbd> / <kbd>Space</kbd> <span>Chhāyā Form + Mythic Astra</span></li>
+              <li><kbd>Shift</kbd> <span>Guard / Timed Perfect Parry!</span></li>
+            </ul>
+          </div>
+          <div>
+            <h3>2P Local Versus — Player 1</h3>
+            <ul class="key-list">
+              <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <span>Move, Jump, Crouch</span></li>
+              <li><kbd>F</kbd> <span>Light Attack</span></li>
+              <li><kbd>G</kbd> <span>Heavy Strike (+ direction)</span></li>
+              <li><kbd>H</kbd> <span>Kick / Close-range Throw</span></li>
+              <li><kbd>R</kbd> <span>Ranged Astra</span></li>
+              <li><kbd>T</kbd> <span>Chhāyā Astra</span></li>
+              <li><kbd>Q</kbd> <span>Guard / Parry</span></li>
+            </ul>
+            <h3>Combat Tips</h3>
+            <ul class="tip-list">
+              <li><strong>Perfect Parry:</strong> Press Guard just before a strike lands for gold sparks, zero damage, and huge Chhāyā energy.</li>
+              <li><strong>Gada Super-Armor:</strong> Bheem and Duryodhan absorb light hits during Heavy swings!</li>
+              <li><strong>Chhāyā Form:</strong> At 100%, unleash your unblockable Mythic Astra and gain 6s of glowing shadow power.</li>
+              <li><strong>Esc / P:</strong> Pause match anytime.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button id="btn-controls-done" type="button" class="menu-btn primary">Ready</button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+
+  <!-- Decoupled headless combat engine + Three.js r188 3D PBR WebGL View -->
+  <script defer src="src/config.js"></script>
+  <script defer src="src/fighters.js"></script>
+  <script defer src="src/arenas.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/ai.js"></script>
+  <script defer src="src/engine.js"></script>
+  <script defer src="src/ui.js"></script>
+  <script type="module" src="src/three-main.js"></script>
+</body>
+</html>
+

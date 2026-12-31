@@ -1,0 +1,15 @@
+# Raw third-party Adobe Mixamo FBX & ZIP downloads (162 MB — packed into assets/models/chhaya_anims.bin + .json)
+assets/movements/
+
+# Intermediate unrigged/high-poly sculpt backups (keep *_rigged.glb, *_textured.glb, and clean weapons)
+assets/models/*_low.glb
+assets/models/karna_sculpt.glb
+
+# OS / Editor / Temp clutter
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+node_modules/
+*.log
+_rig_probe.html

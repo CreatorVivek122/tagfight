@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chhāyā Yuddh — 3D Character & Weapon Showcase</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root { --bg: #0c0a13; --panel: rgba(16, 13, 24, 0.86); --gold: #e6b85c; --cyan: #3cd8ff; --text: #f3ede2; --muted: #a69b8d; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+    #viewport { position: fixed; inset: 0; }
+    .hud-panel {
+      position: fixed; top: 16px; left: 16px; width: 290px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 14px 16px;
+      background: var(--panel); border: 1px solid rgba(230,184,92,0.34); border-radius: 12px;
+      backdrop-filter: blur(8px); box-shadow: 0 18px 48px rgba(0,0,0,0.55); z-index: 10;
+    }
+    h1 { margin: 0 0 2px; font-size: 1rem; letter-spacing: 0.1em; color: var(--gold); text-transform: uppercase; }
+    .sub { margin: 0 0 12px; font-size: 0.76rem; color: var(--muted); }
+    .group-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); margin: 10px 0 6px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, label.file-btn {
+      cursor: pointer; font-size: 0.75rem; font-weight: 600; padding: 6px 10px;
+      border-radius: 7px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(34,27,48,0.88); color: var(--text); transition: border-color .15s, background .15s;
+    }
+    button:hover, label.file-btn:hover { border-color: var(--gold); }
+    button.active { border-color: var(--gold); background: rgba(230,184,92,0.22); color: #ffe7a8; }
+    button.cyan.active { border-color: var(--cyan); background: rgba(60,216,255,0.18); color: #bff2ff; }
+    input[type="file"] { display: none; }
+    .stats {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.74rem; line-height: 1.5; color: var(--muted);
+    }
+    .stats strong { color: var(--text); }
+    .status {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      padding: 6px 14px; border-radius: 999px; background: var(--panel);
+      border: 1px solid rgba(230,184,92,0.28); font-size: 0.75rem; color: var(--muted); z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div class="hud-panel">
+    <h1>Chhāyā Yuddh · 3D Lab</h1>
+    <p class="sub">Real GLB Character & Weapon Inspector (Three.js r188)</p>
+
+    <div class="group-label">Models</div>
+    <div class="btn-row" id="model-buttons"></div>
+
+    <div class="group-label">Camera Views</div>
+    <div class="btn-row">
+      <button data-view="front">Front</button>
+      <button data-view="threequarter">3/4 Hero</button>
+      <button data-view="side">Side</button>
+      <button data-view="back">Back</button>
+      <button data-view="weapon">Weapon / Bust</button>
+    </div>
+
+    <div class="group-label">Look Modes</div>
+    <div class="btn-row">
+      <button id="btn-spin" class="active">Turntable</button>
+      <button id="btn-shadow" class="cyan">Shadow Form</button>
+      <button id="btn-wire">Wireframe</button>
+      <button id="btn-clay">Bronze Clay</button>
+    </div>
+
+    <div class="group-label">Load Local GLB</div>
+    <div class="btn-row">
+      <label class="file-btn">Open .glb File <input id="file-input" type="file" accept=".glb,.gltf" /></label>
+    </div>
+
+    <div class="stats" id="stats">Loading model manifest…</div>
+  </div>
+  <div class="status" id="status">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const DEFAULT_MODELS = [
+      { id: 'karna_tex', label: 'Karna (Textured GLB)', url: './assets/models/karna_textured.glb' },
+      { id: 'karna_low', label: 'Karna (Game-Ready GLB)', url: './assets/models/karna_low.glb' },
+      { id: 'karna', label: 'Karna (Sculpt GLB)', url: './assets/models/karna_sculpt.glb' },
+      { id: 'bheem_tex', label: 'Bheem (Textured GLB)', url: './assets/models/bheem_textured.glb' },
+      { id: 'bheem', label: 'Bheem (Sculpt GLB)', url: './assets/models/bheem_sculpt.glb' },
+      { id: 'duryodhan_tex', label: 'Duryodhan (Textured)', url: './assets/models/duryodhan_textured.glb' },
+      { id: 'duryodhan', label: 'Duryodhan (Sculpt)', url: './assets/models/duryodhan_sculpt.glb' },
+      { id: 'arjun_tex', label: 'Arjun (Textured)', url: './assets/models/arjun_textured.glb' },
+      { id: 'arjun', label: 'Arjun (Sculpt)', url: './assets/models/arjun_sculpt.glb' },
+      { id: 'nakul_tex', label: 'Nakul (Textured)', url: './assets/models/nakul_textured.glb' },
+      { id: 'nakul', label: 'Nakul (Sculpt)', url: './assets/models/nakul_sculpt.glb' },
+      { id: 'sahadev_tex', label: 'Sahadev (Textured)', url: './assets/models/sahadev_textured.glb' },
+      { id: 'sahadev', label: 'Sahadev (Sculpt)', url: './assets/models/sahadev_sculpt.glb' },
+      { id: 'bali_tex', label: 'Bali (Textured)', url: './assets/models/bali_textured.glb' },
+      { id: 'bali', label: 'Bali (Sculpt)', url: './assets/models/bali_sculpt.glb' },
+      { id: 'wukong_tex', label: 'Wukong (Textured)', url: './assets/models/wukong_textured.glb' },
+      { id: 'wukong', label: 'Wukong (Sculpt)', url: './assets/models/wukong_sculpt.glb' },
+      { id: 'w_vasavi', label: 'Weapon: Vasavi Spear', url: './assets/models/weapon_vasavi_spear_textured.glb' },
+      { id: 'w_gada_v', label: 'Weapon: Golden Gada', url: './assets/models/weapon_gada_vayu_textured.glb' },
+      { id: 'w_gada_i', label: 'Weapon: Iron Gada', url: './assets/models/weapon_gada_iron_textured.glb' },
+      { id: 'w_gandiva', label: 'Weapon: Gandiva Bow', url: './assets/models/weapon_gandiva_textured.glb' },
+      { id: 'w_talwar', label: 'Weapon: Talwar', url: './assets/models/weapon_talwar_textured.glb' },
+      { id: 'w_khanda', label: 'Weapon: Khanda', url: './assets/models/weapon_khanda_textured.glb' },
+      { id: 'w_chakram', label: 'Weapon: Chakram', url: './assets/models/weapon_chakram_textured.glb' },
+      { id: 'w_jingu', label: 'Weapon: Jingu Bang', url: './assets/models/weapon_jingu_bang_textured.glb' },
+      { id: 'w_vajra', label: 'Weapon: Vajra Gauntlet', url: './assets/models/weapon_vajra_gauntlet_textured.glb' }
+    ];
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    document.getElementById('viewport').appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x110e1b);
+    scene.fog = new THREE.FogExp2(0x110e1b, 0.045);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+    pmrem.dispose();
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 60);
+    camera.position.set(1.6, 1.55, 4.1);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 1.1, 0);
+    controls.update();
+
+    // Studio 3-point lighting matching Shadow Fight 4 dark hall contrast
+    const hemi = new THREE.HemisphereLight(0xffe9c8, 0x1b1e2e, 0.65);
+    const key = new THREE.DirectionalLight(0xffebd0, 2.8);
+    key.position.set(4.5, 6.2, 4.8);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.camera.left = -4; key.shadow.camera.right = 4;
+    key.shadow.camera.top = 4; key.shadow.camera.bottom = -2;
+    const rim = new THREE.DirectionalLight(0x45c8ff, 2.1);
+    rim.position.set(-4.8, 3.8, -4.0);
+    const fill = new THREE.DirectionalLight(0xffa45b, 0.75);
+    fill.position.set(-3.2, 1.2, 3.5);
+    scene.add(hemi, key, rim, fill);
+
+    // Sculpted dark obsidian turntable pedestal
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.38, 1.52, 0.16, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1b1724, roughness: 0.42, metalness: 0.35 })
+    );
+    pedestal.position.y = -0.08;
+    pedestal.receiveShadow = true;
+    scene.add(pedestal);
+    const pedRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.40, 0.015, 10, 64),
+      new THREE.MeshStandardMaterial({ color: 0xdca84a, metalness: 0.85, roughness: 0.25 })
+    );
+    pedRing.rotation.x = Math.PI / 2;
+    pedRing.position.y = 0.005;
+    scene.add(pedRing);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshStandardMaterial({ color: 0x0e0b16, roughness: 0.85, metalness: 0.08 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.16;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const loader = new GLTFLoader();
+    let currentRoot = null;
+    let savedMats = [];
+    let autoSpin = true;
+    let shadowMode = false;
+    let wireMode = false;
+    let clayMode = false;
+
+    const modelWrap = document.createElement('div');
+    const statsEl = document.getElementById('stats');
+    const statusEl = document.getElementById('status');
+    const btnRow = document.getElementById('model-buttons');
+
+    function applyMaterialModes() {
+      if (!currentRoot) return;
+      savedMats.forEach(({ mesh, orig }) => {
+        if (shadowMode) {
+          mesh.material = new THREE.MeshStandardMaterial({
+            color: 0x070b14,
+            emissive: 0x0c4266,
+            emissiveIntensity: 0.48,
+            metalness: 0.65,
+            roughness: 0.32,
+            wireframe: wireMode
+          });
+        } else if (clayMode) {
+          mesh.material = new THREE.MeshStandardMaterial({
+            color: 0xc29356,
+            metalness: 0.58,
+            roughness: 0.34,
+            wireframe: wireMode
+          });
+        } else {
+          mesh.material = orig;
+          if (mesh.material && 'wireframe' in mesh.material) mesh.material.wireframe = wireMode;
+        }
+      });
+    }
+
+    function loadModel(url, label) {
+      statusEl.textContent = `Loading ${label}…`;
+      loader.load(
+        url,
+        (gltf) => {
+          if (currentRoot) scene.remove(currentRoot);
+          const root = gltf.scene;
+          const box = new THREE.Box3().setFromObject(root);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+
+          const scale = 2.15 / Math.max(size.y, 0.001);
+          root.scale.setScalar(scale);
+          root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+
+          let tris = 0, verts = 0, meshes = 0, hasTex = false;
+          savedMats = [];
+          root.traverse((n) => {
+            if (n.isMesh) {
+              meshes++;
+              n.castShadow = true;
+              n.receiveShadow = true;
+              const geo = n.geometry;
+              if (geo.index) tris += geo.index.count / 3;
+              else if (geo.attributes.position) tris += geo.attributes.position.count / 3;
+              if (geo.attributes.position) verts += geo.attributes.position.count;
+              if (n.material && (n.material.map || n.material.normalMap)) hasTex = true;
+              // Detect whether a white clay mesh came from shape_generation
+              if (n.material && !n.material.map && !n.material.vertexColors) {
+                n.material = new THREE.MeshStandardMaterial({
+                  color: 0xc9a068,
+                  metalness: 0.32,
+                  roughness: 0.42
+                });
+              }
+              savedMats.push({ mesh: n, orig: n.material });
+            }
+          });
+
+          const pivot = new THREE.Group();
+          pivot.add(root);
+          scene.add(pivot);
+          currentRoot = pivot;
+          applyMaterialModes();
+
+          statsEl.innerHTML =
+            `<strong>${label}</strong><br>` +
+            `Triangles: <strong>${Math.round(tris).toLocaleString()}</strong><br>` +
+            `Vertices: <strong>${verts.toLocaleString()}</strong><br>` +
+            `Meshes: <strong>${meshes}</strong> · Textured: <strong>${hasTex ? 'Yes (PBR)' : 'Sculpt Only'}</strong><br>` +
+            `Normalized Height: <strong>2.15 m</strong>`;
+          statusEl.textContent = `Loaded ${label} — drag to orbit, scroll to zoom`;
+          window.__SHOWCASE_READY__ = { label, tris: Math.round(tris), verts, meshes, hasTex };
+        },
+        undefined,
+        (err) => {
+          statusEl.textContent = `Could not load ${label}: ${err.message || err}`;
+          statsEl.innerHTML = `<strong>${label}</strong><br>File not generated yet or unavailable.`;
+        }
+      );
+    }
+
+    // Discover which GLBs actually exist before showing buttons
+    async function initButtons() {
+      let firstLoaded = false;
+      for (const m of DEFAULT_MODELS) {
+        try {
+          const r = await fetch(m.url, { method: 'HEAD' });
+          if (!r.ok) continue;
+          const b = document.createElement('button');
+          b.textContent = m.label;
+          b.dataset.id = m.id;
+          b.onclick = () => {
+            btnRow.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+            b.classList.add('active');
+            loadModel(m.url, m.label);
+          };
+          btnRow.appendChild(b);
+          if (!firstLoaded) {
+            firstLoaded = true;
+            b.classList.add('active');
+            loadModel(m.url, m.label);
+          }
+        } catch {}
+      }
+      if (!firstLoaded) {
+        statsEl.textContent = 'No .glb files found in ./assets/models/ yet. Use "Open .glb File" to inspect any mesh.';
+      }
+    }
+    initButtons();
+
+    const setView = (v) => {
+      autoSpin = false;
+      document.getElementById('btn-spin').classList.remove('active');
+      if (currentRoot) currentRoot.rotation.y = 0;
+      if (v === 'front') { camera.position.set(0, 1.35, 3.85); controls.target.set(0, 1.1, 0); }
+      else if (v === 'threequarter') { camera.position.set(2.35, 1.55, 3.15); controls.target.set(0, 1.1, 0); }
+      else if (v === 'side') { camera.position.set(3.85, 1.3, 0); controls.target.set(0, 1.1, 0); }
+      else if (v === 'back') { camera.position.set(0, 1.4, -3.85); controls.target.set(0, 1.1, 0); }
+      else if (v === 'weapon') { camera.position.set(1.1, 1.65, 1.85); controls.target.set(0, 1.35, 0); }
+      controls.update();
+    };
+    window.__SET_VIEW__ = setView;
+    window.__SET_MODE__ = (mode, val) => {
+      if (mode === 'shadow') { shadowMode = val; clayMode = false; document.getElementById('btn-shadow').classList.toggle('active', val); document.getElementById('btn-clay').classList.remove('active'); }
+      if (mode === 'wire') { wireMode = val; document.getElementById('btn-wire').classList.toggle('active', val); }
+      if (mode === 'clay') { clayMode = val; shadowMode = false; document.getElementById('btn-clay').classList.toggle('active', val); document.getElementById('btn-shadow').classList.remove('active'); }
+      applyMaterialModes();
+    };
+    window.__LOAD_URL__ = (url, label) => loadModel(url, label);
+
+    document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+    document.getElementById('btn-spin').onclick = (e) => { autoSpin = !autoSpin; e.target.classList.toggle('active', autoSpin); };
+    document.getElementById('btn-shadow').onclick = () => window.__SET_MODE__('shadow', !shadowMode);
+    document.getElementById('btn-wire').onclick = () => window.__SET_MODE__('wire', !wireMode);
+    document.getElementById('btn-clay').onclick = () => window.__SET_MODE__('clay', !clayMode);
+    document.getElementById('file-input').onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      loadModel(URL.createObjectURL(f), f.name);
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+    renderer.setAnimationLoop(() => {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (autoSpin && currentRoot) currentRoot.rotation.y += dt * 0.45;
+      controls.update();
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
+
